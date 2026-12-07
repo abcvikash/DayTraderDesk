@@ -1,0 +1,43 @@
+name: Build Android Phone & Tablet APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Android App Project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Build-Time Python 3.11 for Chaquopy
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch & Verify Pinned day-trader-skill (3d0f4ef)
+        run: |
+          chmod +x scripts/fetch_pinned_skills.sh
+          ./scripts/fetch_pinned_skills.sh
+
+      - name: Setup Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Assemble Android Debug APK (Phone + Tablet Adaptive)
+        run: gradle :app:assembleDebug --no-configuration-cache
+
+      - name: Upload Installable Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DayTraderDesk-Android-Phone-Tablet-APK
+          path: app/build/outputs/apk/debug/*.apk
